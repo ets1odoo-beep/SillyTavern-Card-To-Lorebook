@@ -21,6 +21,7 @@ import {
 import {
     chat_metadata,
     characters,
+    getOneCharacter,
     getRequestHeaders,
     saveMetadata,
     saveSettingsDebounced,
@@ -326,8 +327,15 @@ export async function commitEntries(destination, entries, conflictPolicy = 'ask'
         // Write into the character's embedded character_book and POST to
         // /api/characters/merge-attributes so it persists immediately.
         if (!destination.characterAvatar) throw new Error('Character destination needs an avatar');
-        const charIdx = characters.findIndex(c => c?.avatar === destination.characterAvatar);
+        let charIdx = characters.findIndex(c => c?.avatar === destination.characterAvatar);
         if (charIdx === -1) throw new Error('Target character not found');
+        // With lazy-loaded characters the list holds shallow cards without character_book;
+        // writing from one would replace the card's existing embedded entries.
+        if (characters[charIdx].shallow) {
+            await getOneCharacter(destination.characterAvatar);
+            charIdx = characters.findIndex(c => c?.avatar === destination.characterAvatar);
+            if (charIdx === -1 || characters[charIdx].shallow) throw new Error('Could not load the full target character');
+        }
         const char = characters[charIdx];
         char.data = char.data || {};
         const book = char.data.character_book || { entries: [], name: char.name };

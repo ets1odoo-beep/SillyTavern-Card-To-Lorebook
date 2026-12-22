@@ -628,7 +628,7 @@ async function runQueue(state, refresh) {
                     } else {
                         try {
                             const baseCard = state.adaptationBaseCardAvatar
-                                ? characters.find(c => c.avatar === state.adaptationBaseCardAvatar)
+                                ? await ensureFullCard(characters.find(c => c.avatar === state.adaptationBaseCardAvatar), profile)
                                 : null;
                             const baseCardText = baseCard
                                 ? buildCardPromptText(baseCard, profile)
